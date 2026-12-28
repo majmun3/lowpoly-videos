@@ -14,3 +14,7 @@
 
 Change the dance by editing `STEPS`: beat, support leg, free-leg move, body angle. `python src/dance.py` checks that feet
 don't slide and the loop closes. The song itself is not stored here on its own; pass it to `make.sh`.
+
+## Second video: `true_dance_cat.mp4` (13.2 s, no text, cat only)
+Same cat and solver, new song (200 BPM). `src/truedance.py` holds the moves, `src/scene2.py` the eight places and cameras,
+`src/post2.py` the fisheye / edge blur / black-and-white finish. Build with `make2.sh`.

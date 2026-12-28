@@ -81,6 +81,8 @@ def planted(pos2, yaw, pitch):
 
 
 class Dance:
+    beats, spb, warp = BEATS, SPB, staticmethod(warp)
+
     def __init__(s):
         st = []
         for k in (-1, 0, 1):          # three loops so every curve is periodic across the cut
@@ -169,14 +171,14 @@ class Dance:
 
     # ---------------------------------------------------------------- primary pose
     def core(s, b):
-        b = warp(b); yw = s.yaw(b); ln, rl, tw = R(s.lean(b)), R(s.roll(b)), R(s.twist(b)); p = s.hx(b); p.z = s.hz(b)
+        b = s.warp(b); yw = s.yaw(b); ln, rl, tw = R(s.lean(b)), R(s.roll(b)), R(s.twist(b)); p = s.hx(b); p.z = s.hz(b)
         eu = lambda y, pt, r: rz(y) @ Matrix.Rotation(pt, 3, 'X') @ Matrix.Rotation(r, 3, 'Y')
         hips = eu(yw + tw, ln * .55, rl * .8); spine = eu(yw + tw * .3, ln * .85, rl * .2); chest = eu(yw - tw * .75, ln * .9, -rl * .35)
         return yw, p, hips, spine, chest
 
     def pose(s, b):
         """dict bone -> 4x4 armature-space matrix at beat b (0..BEATS)."""
-        yw, p, Rh, Rs, Rc = s.core(b); S = s.sample(b); b = warp(b); M = {}
+        yw, p, Rh, Rs, Rc = s.core(b); S = s.sample(b); b = s.warp(b); M = {}
         up, fr = V3((0, 0, 1)), V3((0, -1, 0))
         M['hips'] = s.frame(p, Rh @ up, Rh @ fr); q = p + Rh @ V3((0, 0, .10))
         M['spine'] = s.frame(q, Rs @ up, Rs @ fr); q = q + Rs @ V3((0, 0, .135))
@@ -195,21 +197,29 @@ class Dance:
             H = p + Rh @ V3((sx * HIP_X, .005, -.003)); v = ank - H; L = v.length; mx = (THIGH + SHIN) * .9985
             if L > mx:
                 s.clamped = max(s.clamped, L - mx); v *= mx / L; ank = H + v; L = mx
-            n = v / L; pole = rz(yw * .35 + fy * .65) @ V3((sx * .16, -1, .15)); pole = (pole - n * pole.dot(n)).normalized()
+            n = v / L; pole = s.pole(b, sd, sx, yw, fy); pole = (pole - n * pole.dot(n)).normalized()
             ca = max(-1, min(1, (THIGH ** 2 + L * L - SHIN ** 2) / (2 * THIGH * L))); kn = H + n * (THIGH * ca) + pole * (THIGH * math.sqrt(1 - ca * ca))
             M['thigh_' + sd] = s.frame(H, kn - H, pole + n * .001); M['shin_' + sd] = s.frame(kn, ank - kn, pole)
             Rf = rz(fy); fd = Rf @ V3((0, -math.cos(pt), math.sin(pt))); M['foot_' + sd] = s.frame(ank, fd, Rf @ V3((0, math.sin(pt), math.cos(pt))))
-            # arm: loose, elbows bent, small opposite swing -- never waving
-            sw = (s.aL if sd == 'L' else s.aR)(b); fl = S['arm']
-            ua = Rc @ Matrix.Rotation(sx * -(R(17) + fl * .9), 3, 'Y') @ Matrix.Rotation(-(R(4) + R(22) * sw), 3, 'X')
-            sh = c0 + Rc @ V3((sx * SH_X, 0, SH_Z - .735)); el = sh + ua @ V3((0, 0, -UARM))
-            fa = ua @ Matrix.Rotation(-(R(82) + R(14) * sw + fl * .8), 3, 'X') @ Matrix.Rotation(sx * R(16), 3, 'Y')
-            wr = el + fa @ V3((0, 0, -FARM)); pw = fa @ Matrix.Rotation(R(34) + fl * 1.3, 3, 'X')
-            M['uarm_' + sd] = s.frame(sh, ua @ -up, ua @ fr); M['farm_' + sd] = s.frame(el, fa @ -up, fa @ fr); M['paw_' + sd] = s.frame(wr, pw @ -up, pw @ fr)
+            s.arm(b, sd, sx, Rc, c0, S, M)
         T = S['tail']; ref = Rh @ up
         for i in range(NTAIL):
             d = T[i + 1] - T[i]; M[f'tail{i}'] = s.frame(T[i], d, ref if abs(d.normalized().dot(ref)) < .92 else Rh @ fr); ref = M[f'tail{i}'].col[2].xyz
         return M
+
+    def pole(s, b, sd, sx, yw, fy):
+        """Direction the knee points."""
+        return rz(yw * .35 + fy * .65) @ V3((sx * .16, -1, .15))
+
+    def arm(s, b, sd, sx, Rc, c0, S, M):
+        up, fr = V3((0, 0, 1)), V3((0, -1, 0))
+        # arm: loose, elbows bent, small opposite swing -- never waving
+        sw = (s.aL if sd == 'L' else s.aR)(b); fl = S['arm']
+        ua = Rc @ Matrix.Rotation(sx * -(R(17) + fl * .9), 3, 'Y') @ Matrix.Rotation(-(R(4) + R(22) * sw), 3, 'X')
+        sh = c0 + Rc @ V3((sx * SH_X, 0, SH_Z - .735)); el = sh + ua @ V3((0, 0, -UARM))
+        fa = ua @ Matrix.Rotation(-(R(82) + R(14) * sw + fl * .8), 3, 'X') @ Matrix.Rotation(sx * R(16), 3, 'Y')
+        wr = el + fa @ V3((0, 0, -FARM)); pw = fa @ Matrix.Rotation(R(34) + fl * 1.3, 3, 'X')
+        M['uarm_' + sd] = s.frame(sh, ua @ -up, ua @ fr); M['farm_' + sd] = s.frame(el, fa @ -up, fa @ fr); M['paw_' + sd] = s.frame(wr, pw @ -up, pw @ fr)
 
     # ---------------------------------------------------------------- springs: tail, ears, arms, head (two loops -> periodic)
     def tail_target(s, b):
@@ -221,7 +231,7 @@ class Dance:
         return out
 
     def simulate(s, per_beat=96):
-        dt = SPB / per_beat; n = BEATS * per_beat
+        dt = s.spb / per_beat; n = s.beats * per_beat
         T = s.tail_target(0); old = [q.copy() for q in T]; st = dict(earL=0., earR=0., arm=0., hp=0., hr=0.); vel = {k: 0. for k in st}
         hy, hv = s.gaze(0), 0.; pz = [s.hz(-2 / per_beat), s.hz(-1 / per_beat)]; rec = []
         for j in range(2 * n):
@@ -233,7 +243,7 @@ class Dance:
                 for i in range(1, NTAIL + 1):
                     d = new[i] - new[i - 1]; new[i] = new[i - 1] + d * (TAILSEG / d.length)
             old, T = T, new
-            z = s.hz(warp(b)); acc = (z - 2 * pz[1] + pz[0]) / dt ** 2; pz = [pz[1], z]; acc = max(-14, min(14, acc))
+            z = s.hz(s.warp(b)); acc = (z - 2 * pz[1] + pz[0]) / dt ** 2; pz = [pz[1], z]; acc = max(-14, min(14, acc))
             for key, k, c, g in (('earL', 420, 13, .55), ('earR', 380, 12, .55), ('arm', 230, 13, -.42), ('hp', 260, 17, .30), ('hr', 200, 14, 0)):
                 tgt = R(s.roll(b)) * .35 if key == 'hr' else 0
                 vel[key] += (-k * (st[key] - tgt) - c * vel[key] + acc * g) * dt; st[key] += vel[key] * dt
@@ -248,7 +258,7 @@ class Dance:
     def sample(s, b):
         if s.sim is None:
             s.simulate()
-        x = (b % BEATS) * s.pb; i = int(x); f = x - i; A = s.sim[i % len(s.sim)]; B = s.sim[(i + 1) % len(s.sim)]
+        x = (b % s.beats) * s.pb; i = int(x); f = x - i; A = s.sim[i % len(s.sim)]; B = s.sim[(i + 1) % len(s.sim)]
         out = {k: A[k] + (B[k] - A[k]) * f for k in ('earL', 'earR', 'arm', 'hp', 'hr')}
         dh = B['hy'] - A['hy']; dh -= round(dh / (2 * math.pi)) * 2 * math.pi
         out['hy'] = A['hy'] + dh * f; out['tail'] = [p.lerp(q, f) for p, q in zip(A['tail'], B['tail'])]
@@ -256,12 +266,12 @@ class Dance:
 
     # ---------------------------------------------------------------- bake to the armature
     def bake(s, rig, fps, frames, first=1):
-        """Key every bone on every frame; frame f shows beat (f-first+.5)*BEATS/frames, so frame first+frames == first."""
+        """Key every bone on every frame; frame f shows beat (f-first+.5)*s.beats/frames, so frame first+frames == first."""
         prev = {}
         for pb in rig.pose.bones:
             pb.rotation_mode = 'QUATERNION'
         for f in range(-1, frames + 2):
-            M = s.pose((f + .5) * BEATS / frames)                     # half-frame lead: the hit frame is on screen when the drum sounds
+            M = s.pose((f + .5) * s.beats / frames)                     # half-frame lead: the hit frame is on screen when the drum sounds
             for pb in rig.pose.bones:
                 n = pb.name; pa = s.parent[n]
                 m = (s.rest[pa].inverted() @ s.rest[n]).inverted() @ M[pa].inverted() @ M[n] if pa else s.rest[n].inverted() @ M[n]
