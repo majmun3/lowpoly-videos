@@ -28,8 +28,8 @@ SHOTS = {
 }
 
 
-def shot(b):
-    b %= BEATS; c = max(x for x in CUTS if x <= b + 1e-9); i = CUTS.index(c); end = CUTS[i + 1] if i + 1 < len(CUTS) else BEATS
+def shot(b, cuts=CUTS, beats=BEATS):
+    b %= beats; c = max(x for x in cuts if x <= b + 1e-9); i = cuts.index(c); end = cuts[i + 1] if i + 1 < len(cuts) else beats
     return c, (b - c) / (end - c)
 
 
@@ -124,8 +124,21 @@ def light(name, loc, tgt, energy, size, angle, shadow):
     o = bpy.data.objects.new(name, ld); bpy.context.scene.collection.objects.link(o); o.location = loc; o.rotation_euler = (V3(tgt) - V3(loc)).to_track_quat('-Z', 'Y').to_euler(); return o
 
 
-def build():
-    sc = bpy.context.scene; sc.name = 'TrueDanceCat'
+def pulse2(b, u):
+    """(light pulse, camera punch-in, camera shake) for the second video."""
+    k = kick(b) if not 7 <= b < 8 else 0; return k, (0 if 8 <= b < 8.16 else (.030 if b < 8 else .055) * k), .007 * k * (b >= 8)
+
+
+def nose2(d, b, c, u, tz):
+    """The drop starts nose to nose: follow the head until the pull-back is done."""
+    if c != 8:
+        return V3()
+    h = d.pose(b)['head'] @ V3((0, .06, .0)); return V3((h.x, 0, h.z - tz)) * (1 - smooth((u - .30) * 1.8))
+
+
+def build(title='TrueDanceCat', Dancer=TrueDance, shots=SHOTS, cut_beats=CUTS, FRAMES=FRAMES, make_sets=build_sets, pulse=pulse2, follow=nose2):
+    BEATS = Dancer.beats; beat = lambda f: (f - 1 + .5) * BEATS / FRAMES; frame_of = lambda b: round(b * FRAMES / BEATS) + 1; live = lambda b: shot(b, cut_beats, BEATS)
+    sc = bpy.context.scene; sc.name = title
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
     r = sc.render; r.engine = 'BLENDER_EEVEE'; r.resolution_x, r.resolution_y, r.fps = 1080, 1920, FPS; sc.frame_start, sc.frame_end = 1, FRAMES
@@ -133,16 +146,14 @@ def build():
     sc.world = None                                        # sky cards do the job; world lighting tripled the render time
     for k, v in (('fog_color', [0., 0, 0]), ('fog_near', 1.), ('fog_far', 10.), ('ambient', [0., 0, 0]), ('flash', 0.), ('flash_color', [1., 1, 1])):
         sc[k] = v
-    cat, rig = build_cat(sc.collection); d = TrueDance(); d.gaze = lambda b: R(SHOTS[shot(b)[0]][-1](shot(b)[1])[0]); check(d, FRAMES); d.bake(rig, FPS, FRAMES)
-    S = build_sets(); key = light('key', (-.9, -2.3, 2.7), (0, 0, .55), 200, .08, 50, True); fill = light('fill', (1.4, -2.6, .7), (0, 0, .5), 40, .5, 60, False)
+    cat, rig = build_cat(sc.collection); d = Dancer(); d.gaze = lambda b: R(shots[live(b)[0]][-1](live(b)[1])[0]); check(d, FRAMES); d.bake(rig, FPS, FRAMES)
+    S = make_sets(); key = light('key', (-.9, -2.3, 2.7), (0, 0, .55), 200, .08, 50, True); fill = light('fill', (1.4, -2.6, .7), (0, 0, .5), 40, .5, 60, False)
     rims = [light(f'rim{s}', (s * 1.35, 1.3, 1.5), (0, 0, .6), 200, .1, 60, False) for s in (-1, 1)]
     cd = bpy.data.cameras.new('cam'); cam = bpy.data.objects.new('cam', cd); sc.collection.objects.link(cam); sc.camera = cam; cd.sensor_fit = 'VERTICAL'; cd.sensor_height = 36; cd.clip_start = .03; cam.rotation_mode = 'QUATERNION'
-    cuts = {frame_of(c) for c in CUTS}; pq = None
+    cuts = {frame_of(c) for c in cut_beats}; pq = None
     for f in range(0, FRAMES + 2):
-        b = beat(f) % BEATS; c, u = shot(b); name, fogc, near, far, amb, (kc, ke), (rc, re), camf = SHOTS[c]; k = kick(b) if not 7 <= b < 8 else 0
-        az, dist, z, tz, lens, roll = camf(u); a = R(az); dist *= 1 - (.030 if b < 8 else .055) * k * (1 if u > .04 or c != 8 else 0); sh = V3((math.sin(b * 71), 0, math.sin(b * 93 + 1))) * .007 * k * (b >= 8)
-        if c == 8:                                         # the drop starts nose to nose: follow the head until the pull-back is done
-            h = d.pose(b)['head'] @ V3((0, .06, .0)); w = 1 - smooth((u - .30) * 1.8); sh += V3((h.x, 0, h.z - tz)) * w
+        b = beat(f) % BEATS; c, u = live(b); name, fogc, near, far, amb, (kc, ke), (rc, re), camf = shots[c]; k, punch, shake = pulse(b, u)
+        az, dist, z, tz, lens, roll = camf(u); a = R(az); dist *= 1 - punch; sh = V3((math.sin(b * 71), 0, math.sin(b * 93 + 1))) * shake + follow(d, b, c, u, tz)
         pos = V3((math.sin(a) * dist, -math.cos(a) * dist, z)) + sh; tgt = V3((0, 0, tz)) + sh; q = (tgt - pos).to_track_quat('-Z', 'Y') @ Matrix.Rotation(R(roll), 3, 'Z').to_quaternion()
         if pq and pq.dot(q) < 0:
             q.negate()

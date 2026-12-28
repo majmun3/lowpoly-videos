@@ -18,3 +18,7 @@ don't slide and the loop closes. The song itself is not stored here on its own; 
 ## Second video: `true_dance_cat.mp4` (13.2 s, no text, cat only)
 Same cat and solver, new song (200 BPM). `src/truedance.py` holds the moves, `src/scene2.py` the eight places and cameras,
 `src/post2.py` the fisheye / edge blur / black-and-white finish. Build with `make2.sh`.
+
+## Third video: `groove_cat.mp4` (27.4 s, no text, cat only)
+Smooth 140 BPM groove led by the hips. `src/groove.py` (moves), `src/scene3.py` (tiled stage, cameras), `src/post3.py` (white-flash finish),
+`src/audio3.py` (music). Starts and ends on white, so it can follow the "In this town..." intro directly. Build with `make3.sh`.

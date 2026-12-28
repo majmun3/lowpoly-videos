@@ -82,6 +82,7 @@ def planted(pos2, yaw, pitch):
 
 class Dance:
     beats, spb, warp = BEATS, SPB, staticmethod(warp)
+    cuts = ()                        # beats with a hidden pose change: head and tail springs restart there
 
     def __init__(s):
         st = []
@@ -235,7 +236,9 @@ class Dance:
         T = s.tail_target(0); old = [q.copy() for q in T]; st = dict(earL=0., earR=0., arm=0., hp=0., hr=0.); vel = {k: 0. for k in st}
         hy, hv = s.gaze(0), 0.; pz = [s.hz(-2 / per_beat), s.hz(-1 / per_beat)]; rec = []
         for j in range(2 * n):
-            b = (j % n) / per_beat; tg = s.tail_target(b); new = [tg[0]]
+            b = (j % n) / per_beat; tg = s.tail_target(b); new = [tg[0]]; fresh = b in s.cuts
+            if fresh:
+                T, old = [q.copy() for q in tg], [q.copy() for q in tg]
             for i in range(1, NTAIL + 1):
                 k = 260 * (1 - i / (NTAIL + 1)) ** 1.5 + 34
                 a = (tg[i] - T[i]) * k; q = T[i] + (T[i] - old[i]) * math.exp(-5.5 * dt) + a * dt * dt; new.append(q)
@@ -251,6 +254,8 @@ class Dance:
             yw = s.yaw(b); g = s.gaze(b); g += round((yw - g) / (2 * math.pi)) * 2 * math.pi; g = max(yw - 1.45, min(yw + 1.45, g))
             g += round((hy - g) / (2 * math.pi)) * 2 * math.pi if abs(hy - g) > math.pi + .4 else 0
             hv += (520 * (g - hy) - 40 * hv) * dt; hy += hv * dt
+            if fresh:
+                hy, hv = g, 0.
             if j >= n:
                 rec.append(dict(st, hy=hy, tail=[q.copy() for q in T]))
         s.sim, s.pb = rec, per_beat

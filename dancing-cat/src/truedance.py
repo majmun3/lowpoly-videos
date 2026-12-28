@@ -78,7 +78,7 @@ def pose_params(b):
 
 
 class TrueDance(Dance):
-    beats, spb, warp = BEATS, SPB, staticmethod(lambda b: b)
+    beats, spb, warp, params = BEATS, SPB, staticmethod(lambda b: b), staticmethod(pose_params)
 
     def __init__(s):
         super().__init__(); s.sim = None; s.memo = {}
@@ -88,7 +88,7 @@ class TrueDance(Dance):
     def at(s, b):
         b %= s.beats
         if b not in s.memo:
-            s.memo[b] = pose_params(b)
+            s.memo[b] = s.params(b)
         return s.memo[b]
 
     def foot(s, b, sd):
@@ -115,7 +115,7 @@ class TrueDance(Dance):
 def check(d, n=396):
     sink = 0
     for f in range(n):
-        M = d.pose((f + .5) * BEATS / n)
+        M = d.pose((f + .5) * d.beats / n)
         for sd in 'LR':
             sink = min(sink, min((M['foot_' + sd] @ V3((0, y, z))).z for y, z in ((.133, -.05), (-.035, -.058), (.10, -.06))))
     print(f'legs over-reach {d.clamped:.3f}  arms over-reach {d.armover:.3f}  deepest sink {sink:.3f}'); assert sink > -.03 and d.clamped < .03 and d.armover < .08
