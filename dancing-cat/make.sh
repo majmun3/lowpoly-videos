@@ -12,5 +12,5 @@ for pass in main:frames crowd:crowd; do
 done
 "$PY" src/post.py build/frames build/crowd build/final
 "$PY" src/audio.py "$SONG" "$ONNX" "$VOICES" out/audio
-ffmpeg -y -loglevel error -framerate 30 -i build/final/%04d.png -i out/audio/mix.wav -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p \
+ffmpeg -y -loglevel error -framerate 30 -i build/final/%04d.png -i out/audio/mix.wav -c:v libx264 -preset medium -crf 20 -maxrate 24M -bufsize 36M -pix_fmt yuv420p \
   -color_primaries bt709 -color_trc bt709 -colorspace bt709 -vf scale=out_color_matrix=bt709 -c:a aac -b:a 256k -shortest -movflags +faststart out/cat_that_cant_stop_dancing.mp4
