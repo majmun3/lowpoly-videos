@@ -11,6 +11,8 @@ for o in sc.objects:
     else:
         o.hide_render = not (crowd or fx or o.name == 'LowPolyTabby'); o.is_holdout = o.name == 'LowPolyTabby'
         sc.render.film_transparent = True; sc.render.image_settings.color_mode = 'RGBA'
+if os.environ.get('PASS') == 'crowd':
+    sc.world = None; sc.eevee.use_shadows = False          # only emission here: 3x faster, same picture
 fr = []
 for a in sys.argv[4:]:
     r, _, st = a.partition('/'); lo, _, hi = r.partition('-'); fr += range(int(lo), int(hi or lo) + 1, int(st or 1))
