@@ -1,5 +1,5 @@
 """Finishing pass on the rendered frames: grade, bloom, impact zoom/flash/colour split, grain, subtitles.
-Usage: python post.py in_dir out_dir [first-last]"""
+Usage: python post.py main_dir crowd_dir out_dir [first-last]"""
 import math, os, sys
 from concurrent.futures import ProcessPoolExecutor
 import cv2
@@ -48,9 +48,10 @@ yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); VIG = 1 - .50 * np.clip(((xx / W
 
 
 def process(args):
-    src, dst, f = args
+    src, crd, dst, f = args
     b = (f - .5) * BEATS / FRAMES; a = cv2.imread(f'{src}/{f:04d}.png').astype(np.float32) / 255
-    assert a.shape == (H, W, 3), a.shape
+    c = cv2.imread(f'{crd}/{f:04d}.png', cv2.IMREAD_UNCHANGED).astype(np.float32) / 255; assert a.shape == (H, W, 3) and c.shape == (H, W, 4), (a.shape, c.shape)
+    a = a * (1 - c[..., 3:]) + c[..., :3] * c[..., 3:]                                        # ravers go behind the cat (he is cut out of their layer)
     imp = max([v * math.exp(-5.5 * (b - h)) for h, v in IMPACT.items() if b >= h] + [0])
     since = min([b - h for h in IMPACT if b >= h] + [9])
     # impact zoom blur (first ~3 frames), then colour split
@@ -77,9 +78,9 @@ def process(args):
 
 
 if __name__ == '__main__':
-    src, dst = sys.argv[1:3]; os.makedirs(dst, exist_ok=True); cv2.setNumThreads(1)
-    lo, hi = map(int, (sys.argv[3] if len(sys.argv) > 3 else f'1-{FRAMES}').split('-'))
-    todo = [(src, dst, f) for f in range(lo, hi + 1)]; gone = [f for *_, f in todo if not os.path.exists(f'{src}/{f:04d}.png')]
+    src, crd, dst = sys.argv[1:4]; os.makedirs(dst, exist_ok=True); cv2.setNumThreads(1)
+    lo, hi = map(int, (sys.argv[4] if len(sys.argv) > 4 else f'1-{FRAMES}').split('-'))
+    todo = [(src, crd, dst, f) for f in range(lo, hi + 1)]; gone = [f'{d}/{f}' for *_, f in todo for d in (src, crd) if not os.path.exists(f'{d}/{f:04d}.png')]
     assert not gone, f'missing frames would shift the picture off the beat: {gone[:10]}'
     with ProcessPoolExecutor(int(os.environ.get('JOBS', 4))) as ex:
         n = sum(1 for _ in ex.map(process, todo, chunksize=4))

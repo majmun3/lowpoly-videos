@@ -8,6 +8,7 @@
 | `src/cat.py` | the low-poly tabby: ~1,000 polygons, one skinned mesh, 27-bone rig |
 | `src/dance.py` | the choreography (`STEPS`, one line per hop) and the solver: leg IK, locked feet, tail/ear/arm springs |
 | `src/scene.py` | stage, camera cuts (`SHOTS`), beat-synced lights, paw trails -> `out/dancing_cat.blend` |
+| `src/crowd.py` | 39 low-poly ravers: stunned during the narration, jumping after the drop |
 | `src/render.py`, `src/post.py` | render frames; grade, glow, impact effects, subtitles |
 | `src/audio.py` | song cut (135.05 BPM, drop on beat 8) + narrator |
 

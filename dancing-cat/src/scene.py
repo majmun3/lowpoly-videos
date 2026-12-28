@@ -5,6 +5,7 @@ import bpy
 from mathutils import Vector as V3, Matrix
 from cat import build_cat
 from dance import Dance, BEATS, STEPS, smooth, check
+from crowd import add_crowd
 
 FPS, FRAMES = 30, 427                       # 32 beats at 135 BPM = 14.23 s, seamless
 beat = lambda f: (f - 1 + .5) * BEATS / FRAMES
@@ -230,6 +231,7 @@ def build():
             tint(o, tuple(lerp(1, c, .72) for c in col), 1.5 * lv * smooth((sp - .7) / 1.8))
             for k in range(nt_):
                 pb = tr.pose.bones[f'{sd}{k}']; pb.location = rest_inv[pb.name].to_3x3() @ at(sd, b - k * lag); pb.keyframe_insert('location', frame=f)
+    print('ravers:', add_crowd(beat, FRAMES, section, hit, big, smooth, lerp))
     # hard cuts: hold the last frame of each shot so motion blur never smears across an edit
     cuts = {frame_of(s[0]) - 1 for s in SHOTS[1:]}
     for idb in (cam, cd):
