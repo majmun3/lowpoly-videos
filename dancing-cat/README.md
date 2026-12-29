@@ -22,3 +22,7 @@ Same cat and solver, new song (200 BPM). `src/truedance.py` holds the moves, `sr
 ## Third video: `groove_cat.mp4` (27.4 s, no text, cat only)
 Smooth 140 BPM groove led by the hips. `src/groove.py` (moves), `src/scene3.py` (tiled stage, cameras), `src/post3.py` (white-flash finish),
 `src/audio3.py` (music). Starts and ends on white, so it can follow the "In this town..." intro directly. Build with `make3.sh`.
+
+## Fourth video: `hungry_cat.mp4` (18 s, narrator, captions, clones)
+"In this town, this cat has to dance for food. Its bowl was empty." Then a 160 BPM Hardtekk drop with up to 15 clones. `src/hungry.py` (moves), `src/scene4.py`
+(night town, formations, cameras), `src/post4.py` (black & white + red finish, captions), `src/audio4.py` (voice, foley, song). Build with `make4.sh`.
