@@ -67,7 +67,7 @@ class Poser(Groove):
         if 'a' + sd in d:
             u, f, p = map(vec, d['a' + sd])
         else:                                               # dance moves give a paw target instead: two-bone IK
-            x, y, z, down = d['p' + sd]; w = c0 + Rc @ V3((x + sx * .055, y * 1.15, z)); v = w - sh; L = min(v.length, (D['ua'] + D['fa']) * .99); n = v.normalized(); pole = Rc @ V3((sx, .35, .25 - down)); pole = (pole - n * pole.dot(n)).normalized()
+            x, y, z, down = d['p' + sd]; w = c0 + Rc @ V3((x + sx * (.055 if s.kind == 'jacked' else -.008), y * (1.15 if s.kind == 'jacked' else 1), z)); v = w - sh; L = min(v.length, (D['ua'] + D['fa']) * .99); n = v.normalized(); pole = Rc @ V3((sx, .35, .25 - down)); pole = (pole - n * pole.dot(n)).normalized()
             ca = max(-1, min(1, (D['ua'] ** 2 + L * L - D['fa'] ** 2) / (2 * D['ua'] * L))); u = n * ca + pole * math.sqrt(1 - ca * ca); f = (n * L - u * D['ua']).normalized(); p = f
         n = u.cross(f) + u.cross(Rc @ V3((0, -.6, .8))) * .15; el = sh + u * D['ua']; wr = el + f * D['fa']
         M['uarm_' + sd] = s.frame(sh, u, n.cross(u)); M['farm_' + sd] = s.frame(el, f, n.cross(f)); M['paw_' + sd] = s.frame(wr, p, n.cross(p))

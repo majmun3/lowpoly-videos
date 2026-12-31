@@ -44,6 +44,23 @@ def cut_at(f):
     c = max(x for x in CUTF if x <= f); i = CUTF.index(c); return c, (f - c) / ((CUTF[i + 1] if i + 1 < len(CUTF) else FRAMES) - c)
 
 
+def fireworks(bursts, rnd):
+    """(frame, x, z, radius, colour): each one opens, sags and fades by itself. -> objects"""
+    out = []
+    m = bpy.data.materials.new('spark5'); nt = m.node_tree; nt.nodes.clear(); oi, em, tr, mx, o = (nt.nodes.new(n) for n in ('ShaderNodeObjectInfo', 'ShaderNodeEmission', 'ShaderNodeValToRGB', 'ShaderNodeMath', 'ShaderNodeOutputMaterial')); nt.nodes.remove(tr); mx.operation = 'MULTIPLY'; mx.inputs[1].default_value = 1.6
+    nt.links.new(oi.outputs['Color'], em.inputs[0]); nt.links.new(oi.outputs['Alpha'], mx.inputs[0]); nt.links.new(mx.outputs[0], em.inputs[1]); ad, tp = nt.nodes.new('ShaderNodeAddShader'), nt.nodes.new('ShaderNodeBsdfTransparent'); nt.links.new(em.outputs[0], ad.inputs[0]); nt.links.new(tp.outputs[0], ad.inputs[1]); nt.links.new(ad.outputs[0], o.inputs[0]); m.surface_render_method = 'BLENDED'      # light only: a dying rocket must not leave black lines
+    for k, (f0, x, z, r, col) in enumerate(bursts):
+        P = []
+        for i in range(64):
+            t = i * 2.39996; h = 1 - 2 * (i + .5) / 64; q = math.sqrt(1 - h * h); d = V3((math.cos(t) * q, math.sin(t) * q * .3, h)); s = d.cross(V3((0, 1, 0))).normalized() * .035; a, b = d * .45, d * rnd.uniform(.88, 1.05); P.append(([tuple(a), tuple(b + s), tuple(b + d * .05), tuple(b - s)], [(0, 1, 2, 3)]))
+        b_ = ps1.obj(f'burst{k}', P, m, loc=(x, 34, z)); b_.color = (*col, 1); out.append(b_)
+        for f in range(max(0, int(f0) - 2), int(f0) + 36):
+            age = f - .5 - f0
+            if -2 < age < 34:
+                g = max(.001, r * (1 - math.exp(-age * .22))) if age > 0 else .001; b_.scale = (g,) * 3; b_.location.z = z - .0016 * max(0, age) ** 2; b_.color = (*[c * max(0, 1 - max(0, age - 6) / 24) for c in col], max(0, 1 - max(0, age - 6) / 24) if age > 0 else 0); [b_.keyframe_insert(p, frame=f) for p in ('scale', 'location', 'color')]
+    return out
+
+
 def build_sets():
     sc = bpy.context.scene; ps1.CUR = sc; out = {}; rnd = random.Random(6); mat, obj, box, loft, sph = ps1.mat, ps1.obj, ps1.box, ps1.loft, ps1.sphere; glow = lambda n, c, s, fog=.3: mat(n, None, (0, 0, 0), emit=c, emit_strength=s, fog=fog)
     def group(name, fn):
@@ -92,17 +109,7 @@ def build_sets():
         backdrop('night5', (.012, .014, .045), (.13, .07, .20), stars=90)
     for f in (room, mirror, beach, sunset, night):
         group(f.__name__, f)
-    m = bpy.data.materials.new('spark5'); nt = m.node_tree; nt.nodes.clear(); oi, em, tr, mx, o = (nt.nodes.new(n) for n in ('ShaderNodeObjectInfo', 'ShaderNodeEmission', 'ShaderNodeValToRGB', 'ShaderNodeMath', 'ShaderNodeOutputMaterial')); nt.nodes.remove(tr); mx.operation = 'MULTIPLY'; mx.inputs[1].default_value = 1.6
-    nt.links.new(oi.outputs['Color'], em.inputs[0]); nt.links.new(oi.outputs['Alpha'], mx.inputs[0]); nt.links.new(mx.outputs[0], em.inputs[1]); nt.links.new(em.outputs[0], o.inputs[0])
-    for k, (f0, x, z, r, col) in enumerate(BURSTS):
-        P = []
-        for i in range(64):
-            t = i * 2.39996; h = 1 - 2 * (i + .5) / 64; q = math.sqrt(1 - h * h); d = V3((math.cos(t) * q, math.sin(t) * q * .3, h)); s = d.cross(V3((0, 1, 0))).normalized() * .035; a, b = d * .45, d * rnd.uniform(.88, 1.05); P.append(([tuple(a), tuple(b + s), tuple(b + d * .05), tuple(b - s)], [(0, 1, 2, 3)]))
-        b_ = obj(f'burst{k}', P, m, loc=(x, 34, z)); b_.color = (*col, 1); out['night'].append(b_)
-        for f in range(FRAMES + 2):
-            age = f - .5 - f0
-            if -2 < age < 34:
-                g = max(.001, r * (1 - math.exp(-age * .22))) if age > 0 else .001; b_.scale = (g,) * 3; b_.location.z = z - .0016 * max(0, age) ** 2; b_.color = (*[c * max(0, 1 - max(0, age - 6) / 24) for c in col], max(0, 1 - max(0, age - 6) / 24) if age > 0 else 0); [b_.keyframe_insert(p, frame=f) for p in ('scale', 'location', 'color')]
+    out['night'] += fireworks(BURSTS, rnd)
     return out
 
 
