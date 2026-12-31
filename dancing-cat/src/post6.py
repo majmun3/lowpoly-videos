@@ -11,10 +11,10 @@ from post2 import MX, MY, EDGE
 FRAMES, BEATS, DROP, END = 450, 40, 14, 34
 CUT = [math.ceil(c * FRAMES / BEATS + .5 - 1e-6) for c in (2.625, 5.625, 8, 11.75, 14, 18, 21, 22, 26, 30, 34, 37.5)]        # same beats as town.py
 WHITE, GOLD, PINK = (255, 255, 255), (255, 206, 48), (255, 64, 150); sec = lambda b: b * .375
-# (seconds, word, size, colour, y): narration first, then what the narrator doesn't say
+# (seconds, word, size, colour, y), read off the narration waveform
 SUBS = [(.05, 'IN', 190, WHITE, 1455), (.18, 'THIS', 190, WHITE, 1455), (.39, 'TOWN', 190, WHITE, 1455), (1.03, 'EVERYONE', 190, WHITE, 1455), (1.55, 'GETS', 190, WHITE, 1455), (1.83, 'JACKED', 250, GOLD, 1455), (2.13, 'AT', 190, WHITE, 1455), (2.23, 'MIDNIGHT', 215, GOLD, 1455),
         (2.95, '', 0, WHITE, 0), (3.10, 'THIS', 190, WHITE, 1455), (3.36, 'CAT', 190, WHITE, 1455), (3.62, 'FELL', 190, WHITE, 1455), (3.98, 'ASLEEP.', 230, PINK, 1455), (sec(12.9), '', 0, WHITE, 0),
-        (sec(14), 'HE', 300, WHITE, 330), (sec(15), 'DANCED', 300, WHITE, 330), (sec(16), 'ANYWAY.', 255, PINK, 330), (sec(18.4), '', 0, WHITE, 0), (sec(37.6), 'MAYBE', 200, WHITE, 1455), (sec(38.2), 'NEXT', 200, WHITE, 1455), (sec(38.7), 'YEAR.', 240, PINK, 1455)]
+        (5.49, 'HE', 300, WHITE, 330), (5.62, 'DANCED', 300, WHITE, 330), (6.19, 'ANYWAY.', 255, PINK, 330), (7.20, '', 0, WHITE, 0), (13.90, 'MAYBE', 200, WHITE, 1455), (14.36, 'NEXT', 200, WHITE, 1455), (14.67, 'YEAR.', 240, PINK, 1455)]
 
 
 def put(im, w, x, y, k=1., a=1., rot=0):
