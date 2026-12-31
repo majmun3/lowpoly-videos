@@ -1,5 +1,5 @@
 """Finishing pass for the sixth video: rich night colours for the story; black & white drop where only fireworks, confetti, visors and the pink mask keep their colour.
-Usage: python post6.py in_dir out_dir [frames ...]"""
+Usage: python post6.py in_dir out_dir [output frames ...]"""
 import math, os, sys
 from concurrent.futures import ProcessPoolExecutor
 import cv2
@@ -10,11 +10,15 @@ from post2 import MX, MY, EDGE
 
 FRAMES, BEATS, DROP, END = 450, 40, 14, 34
 CUT = [math.ceil(c * FRAMES / BEATS + .5 - 1e-6) for c in (2.625, 5.625, 8, 11.75, 14, 18, 21, 22, 26, 30, 34, 37.5)]        # same beats as town.py
-WHITE, GOLD, PINK = (255, 255, 255), (255, 206, 48), (255, 64, 150); sec = lambda b: b * .375
+WHITE, GOLD, PINK = (255, 255, 255), (255, 206, 48), (255, 64, 150)
+# the fast narrator needs less time than was rendered: these rendered frames are shown, in this order (audio6.py follows the same list)
+KEEP = [round(1 + i * 29 / 17) for i in range(18)] + [*range(40, 82), *range(91, 119), *range(133, FRAMES + 1)]
+shown = lambda b: sum(f <= b * FRAMES / BEATS for f in KEEP) / 30              # rendered beat -> second in the finished video
+OUTCUT = [next(o for o, f in enumerate(KEEP, 1) if f >= c) for c in CUT]
 # (seconds, word, size, colour, y), read off the narration waveform
-SUBS = [(.05, 'IN', 190, WHITE, 1455), (.18, 'THIS', 190, WHITE, 1455), (.39, 'TOWN', 190, WHITE, 1455), (1.03, 'EVERYONE', 190, WHITE, 1455), (1.55, 'GETS', 190, WHITE, 1455), (1.83, 'JACKED', 250, GOLD, 1455), (2.13, 'AT', 190, WHITE, 1455), (2.23, 'MIDNIGHT', 215, GOLD, 1455),
-        (2.95, '', 0, WHITE, 0), (3.10, 'THIS', 190, WHITE, 1455), (3.36, 'CAT', 190, WHITE, 1455), (3.62, 'FELL', 190, WHITE, 1455), (3.98, 'ASLEEP.', 230, PINK, 1455), (sec(12.9), '', 0, WHITE, 0),
-        (5.49, 'HE', 300, WHITE, 330), (5.62, 'DANCED', 300, WHITE, 330), (6.19, 'ANYWAY.', 255, PINK, 330), (7.20, '', 0, WHITE, 0), (13.90, 'MAYBE', 200, WHITE, 1455), (14.36, 'NEXT', 200, WHITE, 1455), (14.67, 'YEAR.', 240, PINK, 1455)]
+SUBS = [(.05, 'IN', 190, WHITE, 1455), (.12, 'THIS', 190, WHITE, 1455), (.27, 'TOWN', 190, WHITE, 1455), (.60, 'EVERYONE', 190, WHITE, 1455), (.90, 'GETS', 190, WHITE, 1455), (1.08, 'JACKED', 250, GOLD, 1455), (1.31, 'AT', 190, WHITE, 1455), (1.38, 'MIDNIGHT', 215, GOLD, 1455),
+        (2.00, '', 0, WHITE, 0), (2.08, 'BUT', 190, WHITE, 1455), (2.15, 'THIS', 190, WHITE, 1455), (2.30, 'CAT', 190, WHITE, 1455), (2.47, 'FELL', 190, WHITE, 1455), (2.65, 'ASLEEP!', 230, PINK, 1455), (3.03, '', 0, WHITE, 0),
+        (3.10, 'HE', 190, WHITE, 1455), (3.18, 'DANCED', 215, WHITE, 1455), (3.40, 'ANYWAY!', 240, PINK, 1455), (shown(DROP), '', 0, WHITE, 0), (shown(37.8), 'MAYBE', 200, WHITE, 1455), (shown(37.8) + .21, 'NEXT', 200, WHITE, 1455), (shown(37.8) + .41, 'YEAR.', 240, PINK, 1455)]
 
 
 def put(im, w, x, y, k=1., a=1., rot=0):
@@ -24,8 +28,7 @@ def put(im, w, x, y, k=1., a=1., rot=0):
     im.alpha_composite(L)
 
 
-def titles(im, t):
-    b = t / .375
+def titles(im, t, b):
     if 8.2 < b < 11.75:                                     # snoring
         for i in range(3):
             q = ((b - 8.2) / 2.4 + i / 3) % 1
@@ -39,9 +42,9 @@ def titles(im, t):
 
 
 def process(a):
-    src, dst, f = a; b = (f - .5) * BEATS / FRAMES; q = b - DROP; drop = DROP <= b < END; im = cv2.imread(f'{src}/{f:04d}.png').astype(np.float32) / 255; assert im.shape == (H, W, 3)
+    src, dst, o = a; f = KEEP[o - 1]; b = (f - .5) * BEATS / FRAMES; q = b - DROP; drop = DROP <= b < END; im = cv2.imread(f'{src}/{f:04d}.png').astype(np.float32) / 255; assert im.shape == (H, W, 3)
     im = cv2.remap(im, MX, MY, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); k = math.exp(-3.4 * (q % 1)) if drop and not (6.667 <= q < 7 or 18.667 <= q < 19) else 0
-    age = min([f - c for c in CUT if f >= c] + [99]); z = {0: .50, 1: .18, 2: .05}.get(age, 0) * (1 if drop else .45); n = 22 if z else 16; acc = np.zeros_like(im)
+    age = min([o - c for c in OUTCUT if o >= c] + [99]); z = {0: .50, 1: .18, 2: .05}.get(age, 0) * (1 if drop else .45); n = 22 if z else 16; acc = np.zeros_like(im)
     for i in range(n):
         acc += zoomed(im, 1 + (z or .07 + .08 * k) * i / n)
     im = acc / n if z else im * (1 - EDGE) + acc / n * EDGE; l = (im @ np.float32([.114, .587, .299]))[..., None]
@@ -54,11 +57,11 @@ def process(a):
     if drop and q < .45:
         im += (1 - im) * .92 * (1 - q / .45) ** 1.5         # one white flash, on the drop only
     im += np.random.default_rng(f).normal(0, .016 if drop else .007, (H, W, 1)).astype(np.float32)
-    im = Image.fromarray(cv2.cvtColor((np.clip(im, 0, 1) * 255 + .5).astype(np.uint8), cv2.COLOR_BGR2RGB)).convert('RGBA'); titles(im, (f - .5) / 30); im.convert('RGB').save(f'{dst}/{f:04d}.png', compress_level=1); return f
+    im = Image.fromarray(cv2.cvtColor((np.clip(im, 0, 1) * 255 + .5).astype(np.uint8), cv2.COLOR_BGR2RGB)).convert('RGBA'); titles(im, (o - .5) / 30, b); im.convert('RGB').save(f'{dst}/{o:04d}.png', compress_level=1); return o
 
 
 if __name__ == '__main__':
-    src, dst = sys.argv[1:3]; os.makedirs(dst, exist_ok=True); cv2.setNumThreads(1); fr = [int(a) for a in sys.argv[3:]] or range(1, FRAMES + 1)
-    gone = [f for f in fr if not os.path.exists(f'{src}/{f:04d}.png')]; assert not gone, f'missing frames would shift the picture off the beat: {gone[:10]}'
+    src, dst = sys.argv[1:3]; os.makedirs(dst, exist_ok=True); cv2.setNumThreads(1); fr = [int(a) for a in sys.argv[3:]] or range(1, len(KEEP) + 1)
+    gone = [KEEP[o - 1] for o in fr if not os.path.exists(f'{src}/{KEEP[o - 1]:04d}.png')]; assert not gone, f'missing frames would shift the picture off the beat: {gone[:10]}'
     with ProcessPoolExecutor(4) as ex:
         print('processed', sum(1 for _ in ex.map(process, [(src, dst, f) for f in fr], chunksize=4)))
