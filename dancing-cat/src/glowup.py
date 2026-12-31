@@ -38,7 +38,7 @@ def hit(x):
 
 
 def params(b, keys, jacked):
-    f = b * FPB; i = max(k for k, (g, _) in enumerate(keys) if g - 2 <= f or k == 0); g, p = keys[i]; q = b - DROP; prev = keys[max(0, i - 1)]; cut = any(abs(g - c) < 1 for c in CUTF)      # a pose that starts on a cut is already there
+    f = b * FPB; i = max(k for k, (g, _) in enumerate(keys) if g - (0 if g in CUTF else 2) <= f or k == 0); g, p = keys[i]; q = b - DROP; prev = keys[max(0, i - 1)]; cut = any(abs(g - c) < 1 for c in CUTF)      # a pose that starts on a cut is already there
     t = hit((f - g + 3.0) / (9 if jacked else 13)); t = lerp(.80, 1, hit((f - g + 1.0) / 8)) if cut and jacked else 1 if cut else t; d = {k: blend(POSE[prev[1]][k], POSE[p][k], t) for k in POSE[p]}
     if jacked and 16 <= q < 20:
         d = tekk(q - 16); d.pop('aL', None); d['z'] += .012; return d

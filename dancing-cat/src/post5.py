@@ -26,11 +26,11 @@ def stamp(im, s, size, color, x, y, k=1., glow=None, alpha=1.):
 def titles(im, t):
     q = (t - D) / FPB; k = math.exp(-3.4 * (q % 1)) if 0 <= q < 27.2 else 0
     if t < D:
-        last = '7' if t > 92 and int(t) % 3 == 0 else '6'; j = 7 * math.sin(t * 9) if t > 92 else 0; stamp(im, 'SKINNY', 92, GREY, W / 2 + j, 150); stamp(im, '202' + last, 250, WHITE, W / 2 - j, 310)
+        last = '7' if t > 92 and int(t) % 3 == 0 else '6'; j = 7 * math.sin(t * 9) if t > 92 else 0; stamp(im, 'SKINNY', 92, GREY, W / 2 + j, 136); stamp(im, '202' + last, 250, WHITE, W / 2 - j, 322)
     elif 325 <= t < 369:                                    # side by side: a year over each head
         stamp(im, '2026', 170, GREY, W * .275, 440); stamp(im, '2027', 210, GOLD, W * .725, 420, 1 + .07 * k, (255, 90, 10))
     else:
-        z = 1 + 1.6 * max(0, 1 - q / .42) ** 2 + .07 * k; stamp(im, 'JACKED', 92, WHITE, W / 2, 150, 1 + (z - 1) * .5); stamp(im, '2027', 250, GOLD, W / 2, 310, z, (255, 90, 10))
+        z = 1 + 1.6 * max(0, 1 - q / .42) ** 2 + .07 * k; stamp(im, 'JACKED', 92, WHITE, W / 2, 136, 1 + (z - 1) * .5); stamp(im, '2027', 250, GOLD, W / 2, 322, z, (255, 90, 10))
 
 
 def process(a):
