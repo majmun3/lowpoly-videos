@@ -34,3 +34,7 @@ Skinny 2026 in front of his bedroom mirror, jacked 2027 from the drop on. `src/b
 ## Sixth video: `midnight_cat.mp4` (14.5 s, narrator, captions, clones)
 "In this town, everyone gets jacked at midnight! But this cat fell asleep! He danced anyway!" New Year's episode of the town series with the drop of the "dance for food" song. `src/town.py` (moves),
 `src/scene6.py` (crowd, clock, fireworks, cameras), `src/post6.py` (finish, captions, which frames are shown), `src/audio6.py` (foley, song, mix), `src/voice.py` (the narrator, a friend's voice used with his permission). Build with `make6.sh`.
+
+## Seventh video: `last_cat.mp4` (15 s, narrator, captions, counter)
+"In this town, every time you scroll, a cat disappears! There's only one left. Please don't scroll!" The sunny town loses its colour and its music with every cat and gets both back on the drums. `src/headcount.py` (who is in town when),
+`src/lastcat.py` (moves, with Floss and Griddy), `src/scene7.py` (day town, hats, cameras), `src/post7.py` (finish, counter, captions), `src/audio7.py` (sound). Build with `make7.sh`.
