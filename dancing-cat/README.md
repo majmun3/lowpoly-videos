@@ -38,3 +38,7 @@ Skinny 2026 in front of his bedroom mirror, jacked 2027 from the drop on. `src/b
 ## Seventh video: `last_cat.mp4` (15 s, narrator, captions, counter)
 "In this town, every time you scroll, a cat disappears! There's only one left. Please don't scroll!" The sunny town loses its colour and its music with every cat and gets both back on the drums. `src/headcount.py` (who is in town when),
 `src/lastcat.py` (moves, with Floss and Griddy), `src/scene7.py` (day town, hats, cameras), `src/post7.py` (finish, counter, captions), `src/audio7.py` (sound). Build with `make7.sh`.
+
+## Eighth video: `dad_story.mp4` (27 s, told in pictures, three spoken lines)
+"Dad said cats don't dance. He danced anyway." A torn drawing, rain, three bad marks, a stage, and a dad whose foot starts tapping. `src/drawings.py` (the kid's crayon pictures), `src/dadstory.py` (acting),
+`src/scene8.py` (sets, props, 26 shots), `src/post8.py` (finish, speech bubbles), `src/audio8.py` (piano score, foley, song, voice). Build with `make8.sh`.
