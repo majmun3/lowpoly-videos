@@ -45,7 +45,7 @@ def titles(im, t, b):
 
 
 def process(a):
-    src, dst, f = a; b = (f - .5) * BEATS / FRAMES; q = b - DROP; drop = DROP <= b < END; im = cv2.imread(f'{src}/{f:04d}.png').astype(np.float32) / 255; assert im.shape == (H, W, 3)
+    src, dst, f = a; b = (f - .5) * BEATS / FRAMES; q = b - DROP; drop = DROP <= b < END; im = cv2.imread(f'{src}/{f:04d}.png').astype(np.float32) / 255; assert im.shape == (H, W, 3) and im.std((0, 1)).max() > .01, f'frame {f} is blank: is the camera inside a wall?'
     im = cv2.remap(im, MX, MY, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); k = math.exp(-3.4 * (q % 1)) if drop and not (6.667 <= q < 7 or 18.667 <= q < 19) else 0
     age = min([f - c for c in CUT if f >= c] + [99]); z = {0: .46, 1: .16, 2: .05}.get(age, 0) if drop else 0; n = 22 if z else 14; acc = np.zeros_like(im)       # the story is cut hard, the dance with zoom blur
     for i in range(n):

@@ -33,7 +33,7 @@ SHOTS = {
     33:     ('bed', (.10, .25, TEEN), None, front(110, COOL, 160, LAMP), (.17, .18, .25), lambda u: orb(10 - 12 * u, 1.80, .30, .58, 27, 3 - 5 * u, .1, .2)),
     34.625: ('town', (0, 0, (.90, 1.06)), None, front(160, (.85, .9, 1), 330, COOL, 1.0, .2), (.16, .18, .25), lambda u: orb(-12 + 14 * u, 1.85, .24, .52, 26, -3 + 5 * u)),
     36.25:  ('roof', (0, 0, MAN), None, front(95, (.9, .93, 1), 480, COOL, 1.1, .2), (.13, .14, .22), lambda u: orb(8 - 14 * u, 2.05, .22, .76, 26, 3 - 4 * u)),
-    38:     ('stage', (0, .55, MAN), (-.02, -2.55, -.55, 180), [((0, -4.2, 3.2), (0, .4, .7), 900, (1, .95, .85)), ((-1.6, 2.4, 2.2), (0, .2, .7), 75, VIOLET), ((-2.4, -3.0, 2.6), (0, -2, .2), 260, VIOLET), ((2.4, -3.0, 2.6), (0, -2, .2), 260, RED)], (.10, .08, .15), lambda u: ((.30 - .25 * u, 3.35 - .75 * u, 1.05), (0, -1.2, .92), 30, 0)),
+    38:     ('stage', (0, .55, MAN), (-.02, -2.55, -.55, 180), [((0, -4.2, 3.2), (0, .4, .7), 900, (1, .95, .85)), ((-1.6, 2.4, 2.2), (0, .2, .7), 75, VIOLET), ((-2.4, -3.0, 2.6), (0, -2, .2), 260, VIOLET), ((2.4, -3.0, 2.6), (0, -2, .2), 260, RED)], (.10, .08, .15), lambda u: ((.30 - .25 * u, min(3.328, 3.35 - .75 * u), 1.05), (0, -1.2, .92), 30, 0)),
     41:     ('stage', (0, 0, MAN), None, front(120, (1, .95, .88), 240, VIOLET, 1, .15), (.12, .10, .17), lambda u: orb(4 - 4 * u, .98 - .26 * u, .98, 1.00, 31, 0)),
     44:     ('stage', (0, 0, MAN), None, show(VIOLET, RED), (.17, .14, .22), lambda u: orb(-6 + 11 * u, 3.05 - .22 * u, .50, .70, 35, -3 + 5 * u)),
     48:     ('stage', (0, 0, MAN), None, show(RED, VIOLET), (.17, .14, .22), lambda u: orb(13 - 20 * u, 1.70 - .10 * u, .30, .64, 26, 4 - 7 * u)),
@@ -149,7 +149,8 @@ def build():
     for n, f, x, z in (('taped', 'taped', .04, 1.02), ('medad', 'medad', .04, 1.02)):
         o = picture(n, f, .62, .465); o.location = (x, 2.69, z); S['bed'].append(o)
     bits = [obj(f'bit{i}', [ps1.quad(.030, .022)], mat('bit8', None, (.9, .88, .8), emit=(.1, .1, .09))) for i in range(18)]
-    P = [ps1.quad(.006, rnd.uniform(.14, .26), (rnd.uniform(-2.2, 2.2), rnd.uniform(-1.2, 3.5), rnd.uniform(0, 4))) for _ in range(330)]; rain = obj('rain8', P + [([(x, y, z + 4) for x, y, z in v], f) for v, f in P], mat('rain8', None, (.5, .6, .7), emit=(.34, .42, .55), fog=0))
+    P = [ps1.quad(.006, rnd.uniform(.14, .26), (rnd.uniform(-2.2, 2.2), rnd.uniform(-1.2, 3.5), rnd.uniform(0, 4))) for _ in range(330)]; P = [p for p in P if math.hypot(p[0][0][0], p[0][0][1] + .8) > .5]      # no drops in front of the close-up's lens
+    rain = obj('rain8', P + [([(x, y, z + 4) for x, y, z in v], f) for v, f in P], mat('rain8', None, (.5, .6, .7), emit=(.34, .42, .55), fog=0))
     lamp = obj('post8', [(*ps1.loft([(0, .07, .07), (2.5, .04, .04)], 6), 0), (*box(.5, .05, .05, (.22, 0, 2.5)), 0), (*sph(.11, 7, 5, (.44, 0, 2.42)), 1)], [bpy.data.materials['dark8'], mat('post8g', None, (0, 0, 0), emit=(1, .86, .6), emit_strength=1.5, fog=0)], loc=(-1.05, 1.1, 0)); S['town'].append(lamp)
     m = bpy.data.materials.new('beam8'); nt = m.node_tree; nt.nodes.clear(); oi, em, tp, ad, o = (nt.nodes.new(n) for n in ('ShaderNodeObjectInfo', 'ShaderNodeEmission', 'ShaderNodeBsdfTransparent', 'ShaderNodeAddShader', 'ShaderNodeOutputMaterial')); em.inputs[1].default_value = .11; nt.links.new(oi.outputs['Color'], em.inputs[0]); nt.links.new(em.outputs[0], ad.inputs[0]); nt.links.new(tp.outputs[0], ad.inputs[1]); nt.links.new(ad.outputs[0], o.inputs[0]); m.surface_render_method = 'BLENDED'; m.use_backface_culling = True      # one wall per cone is enough and renders much faster
     beams = [obj(f'beam{i}', [ps1.loft([(-4.6, .62, .62), (0, .05, .05)], 8, cap=(False, False))], m, loc=(x, 2.6, 3.4)) for i, x in enumerate((-1.3, 0, 1.3))]; S['stage'] += beams
