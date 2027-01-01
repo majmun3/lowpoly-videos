@@ -13,6 +13,11 @@ for o in sc.objects:
         sc.render.film_transparent = True; sc.render.image_settings.color_mode = 'RGBA'
 if os.environ.get('PASS') == 'crowd':
     sc.world = None; sc.eevee.use_shadows = False          # only emission here: 3x faster, same picture
+if sys.argv[4:5] == ['slow']:                              # slow <first file number> <from> <to> <count>: the same moment again with in-between frames
+    n0, lo, hi, n = map(int, sys.argv[5:9])
+    for i in range(n):
+        f = lo + i * (hi - lo) / (n - 1); sc.frame_set(int(f), subframe=f - int(f)); sc.render.filepath = f'{out}/{n0 + i:04d}.png'; bpy.ops.render.render(write_still=True)
+    sys.exit()
 fr = []
 for a in sys.argv[4:]:
     r, _, st = a.partition('/'); lo, _, hi = r.partition('-'); fr += range(int(lo), int(hi or lo) + 1, int(st or 1))

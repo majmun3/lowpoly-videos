@@ -11,14 +11,16 @@ from post2 import MX, MY, EDGE
 FRAMES, BEATS, DROP, END = 450, 40, 14, 34
 CUT = [math.ceil(c * FRAMES / BEATS + .5 - 1e-6) for c in (2.625, 5.625, 8, 11.75, 14, 18, 21, 22, 26, 30, 34, 37.5)]        # same beats as town.py
 WHITE, GOLD, PINK = (255, 255, 255), (255, 206, 48), (255, 64, 150)
-# the fast narrator needs less time than was rendered: these rendered frames are shown, in this order (audio6.py follows the same list)
-KEEP = [round(1 + i * 29 / 17) for i in range(18)] + [*range(40, 82), *range(91, 119), *range(133, FRAMES + 1)]
-shown = lambda b: sum(f <= b * FRAMES / BEATS for f in KEEP) / 30              # rendered beat -> second in the finished video
-OUTCUT = [next(o for o, f in enumerate(KEEP, 1) if f >= c) for c in CUT]
-# (seconds, word, size, colour, y), read off the narration waveform
-SUBS = [(.05, 'IN', 190, WHITE, 1455), (.12, 'THIS', 190, WHITE, 1455), (.27, 'TOWN', 190, WHITE, 1455), (.60, 'EVERYONE', 190, WHITE, 1455), (.90, 'GETS', 190, WHITE, 1455), (1.08, 'JACKED', 250, GOLD, 1455), (1.31, 'AT', 190, WHITE, 1455), (1.38, 'MIDNIGHT', 215, GOLD, 1455),
-        (2.00, '', 0, WHITE, 0), (2.08, 'BUT', 190, WHITE, 1455), (2.15, 'THIS', 190, WHITE, 1455), (2.30, 'CAT', 190, WHITE, 1455), (2.47, 'FELL', 190, WHITE, 1455), (2.65, 'ASLEEP!', 230, PINK, 1455), (3.03, '', 0, WHITE, 0),
-        (3.10, 'HE', 190, WHITE, 1455), (3.18, 'DANCED', 215, WHITE, 1455), (3.40, 'ANYWAY!', 240, PINK, 1455), (shown(DROP), '', 0, WHITE, 0), (shown(37.8), 'MAYBE', 200, WHITE, 1455), (shown(37.8) + .21, 'NEXT', 200, WHITE, 1455), (shown(37.8) + .41, 'YEAR.', 240, PINK, 1455)]
+# which rendered frames are shown, in this order, so the pictures follow the narrator (audio6.py uses the same list). 1001-1040: the wake-up (133-157) rendered again in slow motion
+SLOW = {1001 + i: 133 + i * 24 / 39 for i in range(40)}
+KEEP = [round(1 + i * 29 / 19) for i in range(20)] + [*range(37, 80), *range(91, 129), *SLOW, *range(158, FRAMES + 1)]
+TIME = [SLOW.get(f, f) for f in KEEP]                                          # rendered moment of every shown frame
+shown = lambda b: sum(f <= b * FRAMES / BEATS for f in TIME) / 30              # rendered beat -> second in the finished video
+OUTCUT = [next(o for o, f in enumerate(TIME, 1) if f >= c) for c in CUT]
+A, B, C, D = .05, 2.12, 3.50, shown(37.4)                                      # the four spoken lines start here (see audio6.py); word times read off voice/midnight_cat.wav
+SUBS = [(A, 'IN', 190, WHITE, 1455), (A + .10, 'THIS', 190, WHITE, 1455), (A + .27, 'TOWN', 190, WHITE, 1455), (A + .62, 'EVERYONE', 190, WHITE, 1455), (A + 1.01, 'GETS', 190, WHITE, 1455), (A + 1.20, 'JACKED', 250, GOLD, 1455), (A + 1.43, 'AT', 190, WHITE, 1455), (A + 1.52, 'MIDNIGHT', 215, GOLD, 1455),
+        (2.08, '', 0, WHITE, 0), (B + .03, 'BUT', 190, WHITE, 1455), (B + .21, 'THIS', 190, WHITE, 1455), (B + .41, 'CAT', 190, WHITE, 1455), (B + .68, 'FELL', 190, WHITE, 1455), (B + .84, 'ASLEEP!', 230, PINK, 1455), (3.45, '', 0, WHITE, 0),
+        (C + .03, 'HE', 190, WHITE, 1455), (C + .32, 'DANCED', 215, WHITE, 1455), (C + .75, 'ANYWAY!', 240, PINK, 1455), (shown(DROP), '', 0, WHITE, 0), (D + .02, 'MAYBE', 200, WHITE, 1455), (D + .34, 'NEXT', 200, WHITE, 1455), (D + .62, 'YEAR.', 240, PINK, 1455)]
 
 
 def put(im, w, x, y, k=1., a=1., rot=0):
@@ -42,7 +44,7 @@ def titles(im, t, b):
 
 
 def process(a):
-    src, dst, o = a; f = KEEP[o - 1]; b = (f - .5) * BEATS / FRAMES; q = b - DROP; drop = DROP <= b < END; im = cv2.imread(f'{src}/{f:04d}.png').astype(np.float32) / 255; assert im.shape == (H, W, 3)
+    src, dst, o = a; f = KEEP[o - 1]; b = (TIME[o - 1] - .5) * BEATS / FRAMES; q = b - DROP; drop = DROP <= b < END; im = cv2.imread(f'{src}/{f:04d}.png').astype(np.float32) / 255; assert im.shape == (H, W, 3)
     im = cv2.remap(im, MX, MY, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); k = math.exp(-3.4 * (q % 1)) if drop and not (6.667 <= q < 7 or 18.667 <= q < 19) else 0
     age = min([o - c for c in OUTCUT if o >= c] + [99]); z = {0: .50, 1: .18, 2: .05}.get(age, 0) * (1 if drop else .45); n = 22 if z else 16; acc = np.zeros_like(im)
     for i in range(n):

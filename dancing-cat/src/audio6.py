@@ -1,13 +1,12 @@
 """Sound for the sixth video: narrator, New Year's Eve, 20 beats of the "dance for food" song, a biceps that gives up.
-Usage: python audio6.py song.wav kokoro.onnx voices.bin out.wav      New narration needs new word times in post6.py (SUBS)."""
+Usage: python audio6.py song.wav voice.wav out.wav      New narration (voice.py) needs new line and word times here and in post6.py (SUBS)."""
 import sys
 import numpy as np, soundfile as sf
 from scipy import signal
-from kokoro_onnx import Kokoro
-from post6 import KEEP, shown
+from post6 import A, B, C, D, KEEP, shown
 
 SR, P = 48000, .375; N = len(KEEP) * SR // 30; CUTOUT = 450 - len(KEEP); DROP, END = (round((b * P - CUTOUT / 30) * SR) for b in (14, 34)); T0 = 5.0145 - .003     # T0: first kick in the user's file
-SONG, ONNX, VOICES, OUT = sys.argv[1:5]; rnd = np.random.default_rng(6); t = lambda s: np.arange(round(s * SR)) / SR
+SONG, VOICE, OUT = sys.argv[1:4]; rnd = np.random.default_rng(6); t = lambda s: np.arange(round(s * SR)) / SR
 filt = lambda x, f, kind, o=2: signal.sosfilt(signal.butter(o, f, kind, fs=SR, output='sos'), x); noise = lambda s: rnd.normal(0, 1, round(s * SR)); mix = np.zeros(N)
 
 
@@ -20,13 +19,9 @@ at = lambda k: round((T0 + k * P) * SR); xf = round(.004 * SR); ramp = np.linspa
 for a, b in ((0, 12), (16, 24)):                            # keeps both of the song's own fills (beats 7 and 23)
     q = y[at(a):at(b)].copy(); q[-xf:] *= ramp[::-1]; q[:xf] *= ramp if a else 1; song[pos:pos + len(q)] += q[:len(song) - pos]; pos += len(q)
 song += .55 * filt(song, [42, 115], 'band'); song = np.tanh(song / np.abs(song).max() * 1.7)
-k = Kokoro(ONNX, VOICES); FAST = 1.35                       # sped up like a tape: quicker and higher, the "in this town" sound
-def say(text, speed):
-    v, r = k.create(text, voice='am_fenrir', speed=speed, lang='en-us'); v = signal.resample(v, round(len(v) / FAST * SR / r)); on = np.flatnonzero(np.abs(v) > .01); v = filt(v[on[0]:on[-1] + 1200], 80, 'high')
-    v += .35 * filt(v, 2500, 'high'); v = np.tanh(v / np.abs(v).max() * 2.4); return v * .86 / np.abs(v).max()
-tail = shown(37.8); LINES = ((.05, 'In this town, everyone gets jacked at midnight!', 1.0), (2.08, 'But this cat fell asleep!', .95), (3.10, 'He danced anyway!', 1.0), (tail, 'Maybe next year.', .95))
-for (t0, text, speed), stop in zip(LINES, (2.0, 3.05, DROP / SR + .02, N / SR)):
-    v = say(text, speed); put(v, t0, 1.4); print('%-50s %.2f-%.2f' % (text, t0, t0 + len(v) / SR)); assert t0 + len(v) / SR <= stop, 'the line runs into the next one'
+v, r = sf.read(VOICE); v = filt(signal.resample_poly(v, SR, r), 80, 'high'); v += .25 * filt(v, 2500, 'high'); v = np.tanh(v / np.abs(v).max() * 2.0) * .86
+for t0, a, b, stop in ((A, 0, 2.0, B), (B, 2.05, 3.38, C), (C, 3.50, 4.76, DROP / SR + .06), (D, 4.80, 5.84, N / SR)):      # the four lines inside the recording
+    x = v[round(a * SR):round(b * SR)].copy(); e = round(.02 * SR); x[:e] *= np.linspace(0, 1, e); x[-e:] *= np.linspace(1, 0, e); x = x[:np.flatnonzero(np.abs(x) > .02)[-1] + e]; print('line %.2f-%.2f' % (t0, t0 + len(x) / SR)); assert t0 + len(x) / SR <= stop + .01, 'the line runs into the next one'; put(x, t0, 1.4)
 # --- the night: rockets, pops, the clock, a snore
 rocket = lambda: filt(noise(.6), [90, 900], 'band') * np.exp(-t(.6) * 10) + filt(noise(.6), 3500, 'high') * np.exp(-t(.6) * 6) * (rnd.random(round(.6 * SR)) > .985) * 2.5
 for b, g in ((0, .16), (.9, .10), (1.7, .10), (2.7, .10), (3.6, .09), (5.0, .14), (5.7, .16), (6.6, .13), (7.1, .12), (12, .09), (12.9, .10), (34.4, .13), (35.8, .10), (37.6, .13), (38.7, .11)):

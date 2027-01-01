@@ -31,6 +31,6 @@ Smooth 140 BPM groove led by the hips. `src/groove.py` (moves), `src/scene3.py` 
 Skinny 2026 in front of his bedroom mirror, jacked 2027 from the drop on. `src/buff.py` (both bodies), `src/glowup.py` (poses), `src/scene5.py` (mirror room, beach, fireworks),
 `src/post5.py` (finish, year text), `src/audio5.py` (song). Build with `make5.sh`.
 
-## Sixth video: `midnight_cat.mp4` (13.5 s, narrator, captions, clones)
-"In this town, everyone gets jacked at midnight. This cat fell asleep." New Year's episode of the town series with the drop of the "dance for food" song. `src/town.py` (moves),
-`src/scene6.py` (crowd, clock, fireworks, cameras), `src/post6.py` (finish, captions), `src/audio6.py` (voice, foley, song). Build with `make6.sh`.
+## Sixth video: `midnight_cat.mp4` (14.5 s, narrator, captions, clones)
+"In this town, everyone gets jacked at midnight! But this cat fell asleep! He danced anyway!" New Year's episode of the town series with the drop of the "dance for food" song. `src/town.py` (moves),
+`src/scene6.py` (crowd, clock, fireworks, cameras), `src/post6.py` (finish, captions, which frames are shown), `src/audio6.py` (foley, song, mix), `src/voice.py` (the narrator, a friend's voice used with his permission). Build with `make6.sh`.
