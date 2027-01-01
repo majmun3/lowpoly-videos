@@ -14,7 +14,7 @@ from post6 import put, WHITE, GOLD, PINK
 CUT = [math.ceil(c * FRAMES / BEATS + .5 - 1e-6) for c in CUTS[1:]]
 A, B, C, D = .05, 3.17, 4.22, 12.85                         # the four spoken lines start here; word times read off voice/last_cat.wav
 GREEN, RED = (96, 235, 110), (255, 70, 60)
-SUBS = [(A + t, s, z, c) for t, s, z, c in ((0, 'IN', 190, WHITE), (.11, 'THIS', 190, WHITE), (.32, 'TOWN', 190, WHITE), (.72, 'EVERY', 190, WHITE), (.98, 'TIME', 190, WHITE), (1.17, 'YOU', 190, WHITE), (1.31, 'SCROLL', 230, GOLD), (1.72, 'A', 190, WHITE), (1.85, 'CAT', 190, WHITE), (2.18, 'DISAPPEARS!', 205, RED))] + \
+SUBS = [(A + t, s, z, c) for t, s, z, c in ((0, 'IN', 190, WHITE), (.11, 'THIS', 190, WHITE), (.32, 'TOWN', 190, WHITE), (.72, 'EVERY', 190, WHITE), (.98, 'TIME', 190, WHITE), (1.17, 'YOU', 190, WHITE), (1.31, 'SCROLL', 230, GOLD), (1.72, 'A', 190, WHITE), (1.85, 'CAT', 190, WHITE), (2.18, 'DISAPPEARS!', 160, RED))] + \
        [(B + t, s, z, c) for t, s, z, c in ((0, "THERE'S", 190, WHITE), (.17, 'ONLY', 190, WHITE), (.36, 'ONE', 190, WHITE), (.62, 'LEFT', 230, PINK))] + [(C + t, s, z, c) for t, s, z, c in ((0, 'PLEASE', 190, WHITE), (.32, "DON'T", 190, WHITE), (.47, 'SCROLL!', 230, PINK), (1.02, '', 0, WHITE))] + \
        [(D + t, s, z, c) for t, s, z, c in ((0, 'FOLLOW', 240, GOLD), (.51, 'AND', 190, WHITE), (.60, 'ONE', 190, WHITE), (.75, 'MORE', 190, WHITE), (1.02, 'CAT', 190, WHITE), (1.28, 'COMES', 190, WHITE), (1.53, 'HOME!', 240, GOLD))]
 
